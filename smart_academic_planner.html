@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Academic Planner — Claymorphism Dashboard</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- SheetJS (XLSX) untuk Export Excel (.xlsx) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+
+  <!-- Font Inter & Plus Jakarta Sans dari Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================
+       KONFIGURASI GAYA CLAYMORPHISM & DASAR
+       ========================================= */
+    :root {
+      --bg-base: #e8f0fe;
+      --clay-surface: #f4f8ff;
+      --clay-blue: #cfe2ff;
+      --clay-purple: #e4d9ff;
+      --clay-mint: #d1fae5;
+      --clay-peach: #ffe4d6;
+      --clay-pink: #fce7f3;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #e8f0fe 0%, #f1f5fe 45%, #ede9fe 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* Efek Claymorphism Utama: Sudut besar, outer drop shadow, inner highlight & shadow */
+    .clay-card {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 26px;
+      box-shadow:
+        12px 16px 28px rgba(148, 163, 184, 0.28),
+        -8px -8px 20px rgba(255, 255, 255, 0.92),
+        inset 3px 3px 8px rgba(255, 255, 255, 0.85),
+        inset -4px -4px 10px rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .clay-card-hover:hover {
+      transform: translateY(-4px);
+      box-shadow:
+        16px 22px 34px rgba(148, 163, 184, 0.34),
+        -10px -10px 24px rgba(255, 255, 255, 0.95),
+        inset 3px 3px 8px rgba(255, 255, 255, 0.9),
+        inset -4px -4px 10px rgba(148, 163, 184, 0.16);
+    }
+
+    /* Varian warna Clay Pastel */
+    .clay-blue {
+      background: linear-gradient(145deg, #dbeafe, #bfdbfe);
+      box-shadow:
+        10px 14px 24px rgba(59, 130, 246, 0.22),
+        -6px -6px 16px rgba(255, 255, 255, 0.85),
+        inset 3px 3px 8px rgba(255, 255, 255, 0.7),
+        inset -4px -4px 10px rgba(37, 99, 235, 0.16);
+    }
+
+    .clay-purple {
+      background: linear-gradient(145deg, #ede9fe, #ddd6fe);
+      box-shadow:
+        10px 14px 24px rgba(139, 92, 246, 0.22),
+        -6px -6px 16px rgba(255, 255, 255, 0.85),
+        inset 3px 3px 8px rgba(255, 255, 255, 0.7),
+        inset -4px -4px 10px rgba(124, 58, 237, 0.15);
+    }
+
+    .clay-peach {
+      background: linear-gradient(145deg, #ffedd5, #fed7aa);
+      box-shadow:
+        10px 14px 24px rgba(249, 115, 22, 0.2),
+        -6px -6px 16px rgba(255, 255, 255, 0.85),
+        inset 3px 3px 8px rgba(255, 255, 255, 0.7),
+        inset -4px -4px 10px rgba(234, 88, 12, 0.15);
+    }
+
+    .clay-mint {
+      background: linear-gradient(145deg, #d1fae5, #a7f3d0);
+      box-shadow:
+        10px 14px 24px rgba(16, 185, 129, 0.2),
+        -6px -6px 16px rgba(255, 255, 255, 0.85),
+        inset 3px 3px 8px rgba(255, 255, 255, 0.7),
+        inset -4px -4px 10px rgba(5, 150, 105, 0.15);
+    }
+
+    /* Tombol Claymorphism 3D empuk */
+    .clay-btn {
+      border-radius: 18px;
+      font-weight: 600;
+      transition: all 0.18s ease;
+      box-shadow:
+        6px 8px 16px rgba(148, 163, 184, 0.32),
+        -4px -4px 12px rgba(255, 255, 255, 0.9),
+        inset 2px 2px 5px rgba(255, 255, 255, 0.75),
+        inset -2px -2px 6px rgba(100, 116, 139, 0.16);
+    }
+
+    .clay-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.02);
+    }
+
+    .clay-btn:active {
+      transform: translateY(1px) scale(0.98);
+      box-shadow:
+        inset 4px 4px 8px rgba(100, 116, 139, 0.22),
+        inset -3px -3px 8px rgba(255, 255, 255, 0.75);
+    }
+
+    .clay-btn-primary {
+      background: linear-gradient(145deg, #60a5fa, #3b82f6);
+      color: #ffffff;
+      box-shadow:
+        6px 10px 20px rgba(59, 130, 246, 0.36),
+        -4px -4px 10px rgba(255, 255, 255, 0.7),
+        inset 2px 2px 6px rgba(255, 255, 255, 0.45),
+        inset -3px -3px 8px rgba(29, 78, 216, 0.45);
+    }
+
+    .clay-btn-indigo {
+      background: linear-gradient(145deg, #818cf8, #6366f1);
+      color: #ffffff;
+      box-shadow:
+        6px 10px 20px rgba(99, 102, 241, 0.35),
+        -4px -4px 10px rgba(255, 255, 255, 0.7),
+        inset 2px 2px 6px rgba(255, 255, 255, 0.45),
+        inset -3px -3px 8px rgba(67, 56, 202, 0.45);
+    }
+
+    .clay-btn-emerald {
+      background: linear-gradient(145deg, #34d399, #10b981);
+      color: #ffffff;
+      box-shadow:
+        6px 10px 20px rgba(16, 185, 129, 0.32),
+        -4px -4px 10px rgba(255, 255, 255, 0.7),
+        inset 2px 2px 6px rgba(255, 255, 255, 0.45),
+        inset -3px -3px 8px rgba(4, 120, 87, 0.4);
+    }
+
+    .clay-btn-rose {
+      background: linear-gradient(145deg, #fb7185, #e11d48);
+      color: #ffffff;
+      box-shadow:
+        6px 10px 18px rgba(225, 29, 72, 0.28),
+        inset 2px 2px 5px rgba(255, 255, 255, 0.4),
+        inset -2px -2px 6px rgba(159, 18, 57, 0.4);
+    }
+
+    /* Input Field Cekung (Inset Clay) */
+    .clay-input {
+      background: #eef3fb;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      box-shadow:
+        inset 4px 4px 8px rgba(148, 163, 184, 0.28),
+        inset -4px -4px 8px rgba(255, 255, 255, 0.9);
+      transition: all 0.2s ease;
+    }
+
+    .clay-input:focus {
+      outline: none;
+      background: #f5f9ff;
+      box-shadow:
+        inset 3px 3px 7px rgba(59, 130, 246, 0.22),
+        inset -3px -3px 7px rgba(255, 255, 255, 0.95),
+        0 0 0 3px rgba(96, 165, 250, 0.35);
+    }
+
+    /* Elemen Blob 3D Parallax di Latar Belakang */
+    .parallax-blob {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+      will-change: transform;
+      transition: transform 0.08s linear;
+    }
+
+    .blob-1 {
+      width: 320px;
+      height: 320px;
+      top: -60px;
+      left: -80px;
+      background: radial-gradient(circle at 30% 30%, #ffffff 0%, #bfdbfe 45%, #93c5fd 100%);
+      box-shadow: inset -18px -20px 35px rgba(59, 130, 246, 0.28), 20px 25px 45px rgba(148, 163, 184, 0.28);
+      opacity: 0.72;
+    }
+
+    .blob-2 {
+      width: 260px;
+      height: 260px;
+      top: 18%;
+      right: -70px;
+      background: radial-gradient(circle at 32% 28%, #ffffff 0%, #ddd6fe 50%, #c4b5fd 100%);
+      box-shadow: inset -16px -18px 32px rgba(124, 58, 237, 0.22), 18px 22px 42px rgba(148, 163, 184, 0.25);
+      opacity: 0.68;
+    }
+
+    .blob-3 {
+      width: 220px;
+      height: 220px;
+      bottom: 12%;
+      left: 6%;
+      background: radial-gradient(circle at 35% 30%, #ffffff 0%, #a7f3d0 50%, #6ee7b7 100%);
+      box-shadow: inset -14px -16px 28px rgba(16, 185, 129, 0.22), 16px 20px 38px rgba(148, 163, 184, 0.24);
+      opacity: 0.6;
+    }
+
+    .blob-4 {
+      width: 190px;
+      height: 190px;
+      bottom: -40px;
+      right: 12%;
+      background: radial-gradient(circle at 32% 28%, #ffffff 0%, #fed7aa 50%, #fdba74 100%);
+      box-shadow: inset -14px -16px 28px rgba(249, 115, 22, 0.22), 16px 20px 36px rgba(148, 163, 184, 0.22);
+      opacity: 0.62;
+    }
+
+    /* Animasi Mengambang Halus */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(1.5deg); }
+    }
+    .float-slow {
+      animation: floatSlow 6s ease-in-out infinite;
+    }
+
+    /* Animasi Muncul Modal */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(12px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-pop {
+      animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Custom Scrollbar Halus */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(226, 232, 240, 0.45);
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.55);
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.7);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-200 selection:text-blue-900">
+
+  <!-- =========================================
+       BACKGROUND DEKORATIF CLAYMORPH PARALLAX
+       ========================================= -->
+  <div class="parallax-blob blob-1" data-speed="0.22"></div>
+  <div class="parallax-blob blob-2" data-speed="-0.16"></div>
+  <div class="parallax-blob blob-3" data-speed="0.14"></div>
+  <div class="parallax-blob blob-4" data-speed="-0.2"></div>
+
+  <!-- Toast Notification Container (Pengganti alert()) -->
+  <div id="toast-container" class="fixed top-5 right-5 z-[100] flex flex-col gap-3 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- =========================================
+       CONTAINER UTAMA APLIKASI
+       ========================================= -->
+  <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- NAVBAR / TOP BAR -->
+    <nav class="clay-card px-4 sm:px-6 py-4 mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl clay-blue flex items-center justify-center text-blue-700 shrink-0 float-slow">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-display font-extrabold text-lg sm:text-xl text-slate-800 leading-tight">
+            Smart Academic Planner
+          </h1>
+          <div class="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
+            <span id="db-status-dot" class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 shadow-sm"></span>
+            <span id="db-status-text">Mode Demo (LocalStorage)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kontrol Kanan: Role Badge, Pengaturan GAS (Admin), Switch/Login -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Badge Role Aktif -->
+        <div id="role-badge" class="clay-btn px-3.5 py-2 text-xs sm:text-sm bg-white/80 text-slate-700 flex items-center gap-2 cursor-pointer" onclick="openLoginModal()" title="Klik untuk ganti akun / role">
+          <span id="role-icon">🎓</span>
+          <span id="role-label">Mahasiswa</span>
+        </div>
+
+        <!-- Tombol Pengaturan Database (Khusus Admin) -->
+        <button id="btn-gas-settings" onclick="openGasModal()" class="admin-only hidden clay-btn clay-btn-indigo px-3.5 py-2 text-xs sm:text-sm flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
+          </svg>
+          <span class="hidden sm:inline">Database GAS</span>
+        </button>
+
+        <!-- Tombol Login / Ganti Role -->
+        <button onclick="openLoginModal()" class="clay-btn bg-white/90 text-slate-700 hover:text-blue-600 px-3.5 py-2 text-xs sm:text-sm flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+          </svg>
+          <span>Ganti Role</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- HERO SECTION DENGAN EFEK SCROLL PARALLAX -->
+    <header id="hero-parallax" class="mb-8 will-change-transform">
+      <div class="clay-card p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div class="max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-100/90 text-blue-700 text-xs font-semibold mb-3 shadow-inner">
+            <span>⏱️</span>
+            <span id="realtime-clock">Memuat waktu realtime...</span>
+          </div>
+          <h2 class="font-display font-extrabold text-2xl sm:text-4xl text-slate-800 tracking-tight leading-snug">
+            Kelola Jadwal & Deadline Kuliah Secara <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">Realtime</span>
+          </h2>
+          <p class="text-slate-600 text-sm sm:text-base mt-2 leading-relaxed">
+            Pantau ruang kelas, jadwal mata kuliah, serta hitung mundur tugas dalam satu dashboard empuk bergaya claymorphism.
+            <span id="role-hint" class="font-semibold text-indigo-600">Anda masuk sebagai Mahasiswa (akses baca jadwal & checklist tugas).</span>
+          </p>
+        </div>
+
+        <!-- Tombol Aksi Export -->
+        <div class="flex flex-wrap items-center gap-3 shrink-0 w-full md:w-auto">
+          <button onclick="exportToCSV()" class="clay-btn bg-white text-slate-700 px-4 py-2.5 text-sm flex items-center justify-center gap-2 flex-1 md:flex-none">
+            <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            Export CSV
+          </button>
+          <button onclick="exportToExcel()" class="clay-btn clay-btn-emerald px-4 py-2.5 text-sm flex items-center justify-center gap-2 flex-1 md:flex-none">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+            </svg>
+            Export Excel (.xlsx)
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- KARTU RINGKASAN STATISTIK (STAT CARDS) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+      <!-- Total Mata Kuliah -->
+      <div class="clay-card clay-blue clay-card-hover p-5 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-blue-800/80">Total Mata Kuliah</p>
+          <h3 id="stat-total-courses" class="font-display font-extrabold text-3xl text-blue-950 mt-1">0</h3>
+          <p class="text-xs text-blue-800/70 mt-1">Terjadwal minggu ini</p>
+        </div>
+        <div class="w-14 h-14 rounded-2xl bg-white/60 flex items-center justify-center text-2xl shadow-inner">
+          📚
+        </div>
+      </div>
+
+      <!-- Tugas Aktif -->
+      <div class="clay-card clay-purple clay-card-hover p-5 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-purple-800/80">Tugas Aktif</p>
+          <h3 id="stat-active-tasks" class="font-display font-extrabold text-3xl text-purple-950 mt-1">0</h3>
+          <p class="text-xs text-purple-800/70 mt-1">Belum selesai dikerjakan</p>
+        </div>
+        <div class="w-14 h-14 rounded-2xl bg-white/60 flex items-center justify-center text-2xl shadow-inner">
+          📝
+        </div>
+      </div>
+
+      <!-- Deadline Hari Ini -->
+      <div class="clay-card clay-peach clay-card-hover p-5 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-orange-800/80">Deadline Hari Ini</p>
+          <h3 id="stat-due-today" class="font-display font-extrabold text-3xl text-orange-950 mt-1">0</h3>
+          <p class="text-xs text-orange-800/70 mt-1">Perlu prioritas segera</p>
+        </div>
+        <div class="w-14 h-14 rounded-2xl bg-white/60 flex items-center justify-center text-2xl shadow-inner">
+          🔥
+        </div>
+      </div>
+
+      <!-- Tugas Selesai -->
+      <div class="clay-card clay-mint clay-card-hover p-5 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-emerald-800/80">Tugas Selesai</p>
+          <h3 id="stat-completed-tasks" class="font-display font-extrabold text-3xl text-emerald-950 mt-1">0</h3>
+          <p class="text-xs text-emerald-800/70 mt-1">Target tercapai 🎉</p>
+        </div>
+        <div class="w-14 h-14 rounded-2xl bg-white/60 flex items-center justify-center text-2xl shadow-inner">
+          ✅
+        </div>
+      </div>
+    </section>
+
+    <!-- LAYOUT UTAMA: JADWAL KULIAH & DAFTAR TUGAS -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-7">
+
+      <!-- =========================================
+           KOLOM KIRI: JADWAL MATA KULIAH (5 Kolom)
+           ========================================= -->
+      <section class="lg:col-span-5 flex flex-col gap-5">
+        <div class="clay-card p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <h3 class="font-display font-bold text-xl text-slate-800">Jadwal Kuliah</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Rekap mata kuliah, jam & ruang kelas</p>
+            </div>
+            <!-- Tombol Tambah Jadwal (Khusus Admin) -->
+            <button onclick="openCourseModal()" class="admin-only hidden clay-btn clay-btn-primary px-3.5 py-2 text-xs sm:text-sm flex items-center gap-1.5">
+              <span>+</span> Tambah Jadwal
+            </button>
+          </div>
+
+          <!-- Filter Hari -->
+          <div class="mb-4">
+            <select id="filter-course-day" onchange="renderCourses()" class="clay-input w-full px-4 py-2.5 text-sm text-slate-700 font-medium">
+              <option value="Semua">Semua Hari</option>
+              <option value="Senin">Senin</option>
+              <option value="Selasa">Selasa</option>
+              <option value="Rabu">Rabu</option>
+              <option value="Kamis">Kamis</option>
+              <option value="Jumat">Jumat</option>
+              <option value="Sabtu">Sabtu</option>
+            </select>
+          </div>
+
+          <!-- Daftar Jadwal Kuliah -->
+          <div id="course-list" class="flex flex-col gap-3.5 max-h-[580px] overflow-y-auto pr-1">
+            <!-- Di-render lewat JavaScript -->
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================
+           KOLOM KANAN: DAFTAR TUGAS & DEADLINE (7 Kolom)
+           ========================================= -->
+      <section class="lg:col-span-7 flex flex-col gap-5">
+        <div class="clay-card p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <h3 class="font-display font-bold text-xl text-slate-800">Tugas & Deadline Realtime</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Countdown otomatis setiap detik hingga batas jam pengumpulan</p>
+            </div>
+            <!-- Tombol Tambah Tugas (Khusus Admin) -->
+            <button onclick="openTaskModal()" class="admin-only hidden clay-btn clay-btn-indigo px-3.5 py-2 text-xs sm:text-sm flex items-center gap-1.5">
+              <span>+</span> Tambah Tugas
+            </button>
+          </div>
+
+          <!-- Search & Filter Status Tugas -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+            <div class="sm:col-span-2 relative">
+              <input id="search-task" type="text" oninput="renderTasks()" placeholder="Cari tugas atau mata kuliah..." class="clay-input w-full pl-10 pr-4 py-2.5 text-sm text-slate-700" />
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+              </svg>
+            </div>
+            <select id="filter-task-status" onchange="renderTasks()" class="clay-input w-full px-3.5 py-2.5 text-sm text-slate-700 font-medium">
+              <option value="Semua">Semua Status</option>
+              <option value="Belum Selesai">Belum Selesai</option>
+              <option value="Selesai">Selesai</option>
+            </select>
+          </div>
+
+          <!-- Daftar Tugas -->
+          <div id="task-list" class="flex flex-col gap-4 max-h-[580px] overflow-y-auto pr-1">
+            <!-- Di-render lewat JavaScript -->
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="mt-10 text-center text-xs text-slate-500 pb-4">
+      <p>Smart Academic Planner • Claymorphism UI + Scroll Parallax + RBAC + Google Apps Script Sync</p>
+    </footer>
+  </div>
+
+  <!-- =========================================
+       MODAL 1: LOGIN / SWITCH ROLE (RBAC)
+       ========================================= -->
+  <div id="login-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4">
+    <div class="clay-card modal-pop w-full max-w-md p-6 sm:p-7 relative">
+      <button onclick="closeModal('login-modal')" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/80 text-slate-500 hover:text-slate-800 flex items-center justify-center shadow">✕</button>
+
+      <div class="text-center mb-5">
+        <div class="w-14 h-14 mx-auto rounded-2xl clay-purple flex items-center justify-center text-2xl mb-3">🔐</div>
+        <h3 class="font-display font-bold text-xl text-slate-800">Pilih Akses / Login RBAC</h3>
+        <p class="text-xs text-slate-500 mt-1">Gunakan tombol cepat atau login dengan kredensial demo</p>
+      </div>
+
+      <!-- Tombol Quick Switch Role -->
+      <div class="grid grid-cols-2 gap-3 mb-5">
+        <button onclick="loginAs('admin')" class="clay-btn clay-btn-indigo py-3 px-3 text-sm flex flex-col items-center gap-1">
+          <span class="text-xl">🛡️</span>
+          <span>Masuk Admin</span>
+          <span class="text-[10px] opacity-85 font-normal">Akses Penuh (CRUD)</span>
+        </button>
+        <button onclick="loginAs('mahasiswa')" class="clay-btn bg-white text-slate-700 py-3 px-3 text-sm flex flex-col items-center gap-1">
+          <span class="text-xl">🎓</span>
+          <span>Masuk Mahasiswa</span>
+          <span class="text-[10px] text-slate-500 font-normal">Read-Only & Checklist</span>
+        </button>
+      </div>
+
+      <div class="relative flex py-2 items-center mb-4">
+        <div class="flex-grow border-t border-slate-300/70"></div>
+        <span class="flex-shrink mx-3 text-[11px] text-slate-400 uppercase font-semibold">Atau Login Manual</span>
+        <div class="flex-grow border-t border-slate-300/70"></div>
+      </div>
+
+      <form onsubmit="handleManualLogin(event)" class="flex flex-col gap-3">
+        <div>
+          <label class="text-xs font-semibold text-slate-600 ml-1">Username</label>
+          <input id="login-username" type="text" placeholder="admin / mahasiswa" required class="clay-input w-full px-4 py-2.5 text-sm mt-1" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-600 ml-1">Password</label>
+          <input id="login-password" type="password" placeholder="admin123 / mhs123" required class="clay-input w-full px-4 py-2.5 text-sm mt-1" />
+        </div>
+        <button type="submit" class="clay-btn clay-btn-primary w-full py-2.5 text-sm mt-2">Masuk</button>
+      </form>
+      <p class="text-[11px] text-center text-slate-500 mt-3">
+        Demo: <strong>admin</strong> / <strong>admin123</strong> atau <strong>mahasiswa</strong> / <strong>mhs123</strong>
+      </p>
+    </div>
+  </div>
+
+  <!-- =========================================
+       MODAL 2: TAMBAH / EDIT JADWAL MATA KULIAH
+       ========================================= -->
+  <div id="course-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4">
+    <div class="clay-card modal-pop w-full max-w-md p-6 relative">
+      <button onclick="closeModal('course-modal')" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/80 text-slate-500 hover:text-slate-800 flex items-center justify-center shadow">✕</button>
+      <h3 id="course-modal-title" class="font-display font-bold text-xl text-slate-800 mb-4">Tambah Jadwal Kuliah</h3>
+
+      <form onsubmit="saveCourse(event)" class="flex flex-col gap-3.5">
+        <input type="hidden" id="course-id" />
+        <div>
+          <label class="text-xs font-semibold text-slate-600 ml-1">Nama Mata Kuliah</label>
+          <input id="course-name" type="text" required placeholder="Contoh: Pemrograman Web" class="clay-input w-full px-4 py-2.5 text-sm mt-1" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-slate-600 ml-1">Hari</label>
+            <select id="course-day" required class="clay-input w-full px-3 py-2.5 text-sm mt-1">
+              <option value="Senin">Senin</option>
+              <option value="Selasa">Selasa</option>
+              <option value="Rabu">Rabu</option>
+              <option value="Kamis">Kamis</option>
+              <option value="Jumat">Jumat</option>
+              <option value="Sabtu">Sabtu</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600 ml-1">Jam Kuliah</label>
+            <input id="course-time" type="text" required placeholder="08:00 - 10:30" class="clay-input w-full px-4 py-2.5 text-sm mt-1" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-slate-600 ml-1">Ruang Kelas</label>
+            <input id="course-room" type="text" required placeholder="Lab Komputer 2" class="clay-input w-full px-4 py-2.5 text-sm mt-1" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600 ml-1">SKS</label>
+            <input id="course-sks" type="number" min="1" max="6" value="3" required class="clay-input w-full px-4 py-2.5 text-sm mt-1" />
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-600 ml-1">Dosen Pengampu</label>
+          <input id="course-lecturer" type="text" required placeholder="Dr. Budi Santoso" class="clay-input w-full px-4 py-2.5 text-sm mt-1" />
+        </div>
+        <div class="flex gap-3 mt-2">
+          <button type="button" onclick="closeModal('course-modal')" class="clay-btn bg-white text-slate-700 w-1/3 py-2.5 text-sm">Batal</button>
+          <button type="submit" class="clay-btn clay-btn-primary w-2/3 py-2.5 text-sm">Simpan Jadwal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================
+       MODAL 3: TAMBAH / EDIT TUGAS & DEADLINE
+       ========================================= -->
+  <div id="task-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4">
+    <div class="clay-card modal-pop w-full max-w-md p-6 relative">
+      <button onclick="closeModal('task-modal')" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/80 text-slate-500 hover:text-slate-800 flex items-center justify-center shadow">✕</button>
+      <h3 id="task-modal-title" class="font-display font-bold text-xl text-slate-800 mb-4">Tambah Tugas Baru</h3>
+
+      <form onsubmit="saveTask(event)" class="flex flex-col gap-3.5">
+        <input type="hidden" id="task-id" />
+        <div>
+          <label class="text-xs font-semibold text-slate-600 ml-1">Judul Tugas</label>
+          <input id="task-title" type="text" required placeholder="Contoh: Makalah Arsitektur REST API" class="clay-input w-full px-4 py-2.5 text-sm mt-1" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-600 ml-1">Mata Kuliah</label>
+          <input id="task-course" type="text" list="course-datalist" required placeholder="Pilih atau ketik mata kuliah" class="clay-input w-full px-4 py-2.5 text-sm mt-1" />
+          <datalist id="course-datalist"></datalist>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-slate-600 ml-1">Tanggal & Jam Deadline</label>
+            <input id="task-deadline" type="datetime-local" required class="clay-input w-full px-3 py-2.5 text-sm mt-1" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600 ml-1">Prioritas</label>
+            <select id="task-priority" class="clay-input w-full px-3 py-2.5 text-sm mt-1">
+              <option value="Tinggi">Tinggi</option>
+              <option value="Sedang" selected>Sedang</option>
+              <option value="Rendah">Rendah</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-600 ml-1">Catatan Tambahan</label>
+          <textarea id="task-notes" rows="2" placeholder="Link pengumpulan, format file, dll." class="clay-input w-full px-4 py-2.5 text-sm mt-1"></textarea>
+        </div>
+        <div class="flex gap-3 mt-2">
+          <button type="button" onclick="closeModal('task-modal')" class="clay-btn bg-white text-slate-700 w-1/3 py-2.5 text-sm">Batal</button>
+          <button type="submit" class="clay-btn clay-btn-indigo w-2/3 py-2.5 text-sm">Simpan Tugas</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================
+       MODAL 4: PENGATURAN GOOGLE APPS SCRIPT (ADMIN)
+       ========================================= -->
+  <div id="gas-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4">
+    <div class="clay-card modal-pop w-full max-w-2xl p-6 relative max-h-[90vh] overflow-y-auto">
+      <button onclick="closeModal('gas-modal')" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/80 text-slate-500 hover:text-slate-800 flex items-center justify-center shadow">✕</button>
+
+      <h3 class="font-display font-bold text-xl text-slate-800 flex items-center gap-2 mb-1">
+        <span>🗄️</span> Pengaturan Database (Google Apps Script)
+      </h3>
+      <p class="text-xs text-slate-500 mb-5">
+        Hubungkan Smart Academic Planner ke Google Sheets Anda. Jika kosong, aplikasi otomatis menggunakan <strong>LocalStorage</strong>.
+      </p>
+
+      <div class="flex flex-col gap-4">
+        <div>
+          <label class="text-xs font-semibold text-slate-600 ml-1">Web App URL Google Apps Script</label>
+          <input id="gas-url-input" type="url" placeholder="https://script.google.com/macros/s/XXXX/exec" class="clay-input w-full px-4 py-2.5 text-sm mt-1" />
+        </div>
+
+        <div class="flex flex-wrap gap-2.5">
+          <button onclick="saveGasUrl()" class="clay-btn clay-btn-primary px-4 py-2 text-xs sm:text-sm">Simpan & Hubungkan</button>
+          <button onclick="syncFromGAS()" class="clay-btn clay-btn-emerald px-4 py-2 text-xs sm:text-sm">Tarik Data (GET)</button>
+          <button onclick="pushAllToGAS()" class="clay-btn clay-btn-indigo px-4 py-2 text-xs sm:text-sm">Kirim Semua Data (POST)</button>
+          <button onclick="clearGasUrl()" class="clay-btn bg-white text-rose-600 px-4 py-2 text-xs sm:text-sm">Putuskan URL</button>
+        </div>
+
+        <div class="mt-2 pt-4 border-t border-slate-200/80">
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="font-semibold text-sm text-slate-700">Kode Backend Google Apps Script (<code>Code.gs</code>)</h4>
+            <button onclick="copyGasCode()" class="clay-btn bg-white text-blue-600 px-3 py-1.5 text-xs flex items-center gap-1.5">
+              📋 Salin Kode Code.gs
+            </button>
+          </div>
+          <pre id="gas-code-preview" class="clay-input p-4 text-[11px] leading-relaxed text-slate-700 overflow-x-auto max-h-60 font-mono"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================
+       LOGIKA JAVASCRIPT UTAMA
+       ========================================= -->
+  <script>
+    // =========================================
+    // 1. KODE BACKEND GOOGLE APPS SCRIPT (Code.gs)
+    // =========================================
+    const GAS_CODE_TEMPLATE = `function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const cSheet = ss.getSheetByName('Jadwal') || ss.insertSheet('Jadwal');
+  const tSheet = ss.getSheetByName('Tugas') || ss.insertSheet('Tugas');
+
+  const courses = sheetToObjects(cSheet);
+  const tasks = sheetToObjects(tSheet);
+
+  return ContentService.createTextOutput(JSON.stringify({
+    status: 'success',
+    courses: courses,
+    tasks: tasks
+  })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    const payload = JSON.parse(e.postData.contents);
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    if (payload.courses) {
+      saveObjectsToSheet(ss, 'Jadwal', ['id','name','day','time','room','sks','lecturer'], payload.courses);
+    }
+    if (payload.tasks) {
+      saveObjectsToSheet(ss, 'Tugas', ['id','title','course','deadline','priority','notes','completed'], payload.tasks);
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({ status: 'success' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function sheetToObjects(sheet) {
+  const values = sheet.getDataRange().getValues();
+  if (values.length <= 1) return [];
+  const headers = values[0];
+  return values.slice(1).map(row => {
+    const obj = {};
+    headers.forEach((h, i) => { obj[h] = row[i]; });
+    return obj;
+  });
+}
+
+function saveObjectsToSheet(ss, sheetName, headers, data) {
+  const sheet = ss.getSheetByName(sheetName) || ss.insertSheet(sheetName);
+  sheet.clearContents();
+  sheet.appendRow(headers);
+  data.forEach(item => {
+    sheet.appendRow(headers.map(h => item[h] !== undefined ? item[h] : ''));
+  });
+}`;
+
+    // =========================================
+    // 2. DATA AWAL (DUMMY) & STATE APLIKASI
+    // =========================================
+    const STORAGE_KEY_COURSES = 'sap_courses_v1';
+    const STORAGE_KEY_TASKS = 'sap_tasks_v1';
+    const STORAGE_KEY_ROLE = 'sap_role_v1';
+    const STORAGE_KEY_GAS_URL = 'sap_gas_url_v1';
+
+    // Helper untuk membuat datetime-local relatif dari hari ini
+    function getRelativeDateTime(daysOffset, hours, minutes) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysOffset);
+      d.setHours(hours, minutes, 0, 0);
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    const DEFAULT_COURSES = [
+      { id: 'c1', name: 'Pemrograman Web Lanjut', day: 'Senin', time: '08:00 - 10:30', room: 'Lab Komputer 2', sks: 3, lecturer: 'Dr. Budi Santoso' },
+      { id: 'c2', name: 'Basis Data Terdistribusi', day: 'Selasa', time: '10:00 - 12:30', room: 'Gedung B - R.204', sks: 3, lecturer: 'Rina Wijaya, M.Kom.' },
+      { id: 'c3', name: 'Kecerdasan Buatan', day: 'Rabu', time: '13:00 - 15:30', room: 'Auditorium Mini', sks: 3, lecturer: 'Prof. Hendra Kusuma' },
+      { id: 'c4', name: 'Rekayasa Perangkat Lunak', day: 'Kamis', time: '08:30 - 11:00', room: 'Gedung A - R.105', sks: 3, lecturer: 'Siti Aminah, M.T.' },
+      { id: 'c5', name: 'Jaringan Komputer', day: 'Jumat', time: '09:00 - 11:30', room: 'Lab Jaringan 1', sks: 3, lecturer: 'Dimas Pratama, M.Kom.' }
+    ];
+
+    const DEFAULT_TASKS = [
+      { id: 't1', title: 'Implementasi REST API & Auth JWT', course: 'Pemrograman Web Lanjut', deadline: getRelativeDateTime(0, 23, 59), priority: 'Tinggi', notes: 'Push ke GitHub dan kirim link repository.', completed: false },
+      { id: 't2', title: 'Perancangan ERD & Normalisasi 3NF', course: 'Basis Data Terdistribusi', deadline: getRelativeDateTime(1, 17, 0), priority: 'Sedang', notes: 'Export diagram dalam format PDF.', completed: false },
+      { id: 't3', title: 'Resume Paper Machine Learning', course: 'Kecerdasan Buatan', deadline: getRelativeDateTime(3, 21, 0), priority: 'Rendah', notes: 'Minimal 3 halaman A4 spasi 1.15.', completed: false },
+      { id: 't4', title: 'Laporan Uji Keamanan Subnetting', course: 'Jaringan Komputer', deadline: getRelativeDateTime(-1, 18, 0), priority: 'Sedang', notes: 'Sudah dikumpulkan melalui LMS.', completed: true }
+    ];
+
+    let courses = [];
+    let tasks = [];
+    let currentRole = 'mahasiswa'; // 'admin' atau 'mahasiswa'
+    let gasUrl = '';
+
+    // =========================================
+    // 3. INISIALISASI APLIKASI
+    // =========================================
+    function initApp() {
+      // Muat kode Apps Script ke modal preview
+      document.getElementById('gas-code-preview').textContent = GAS_CODE_TEMPLATE;
+
+      // Muat data dari localStorage atau gunakan default
+      try {
+        const savedCourses = localStorage.getItem(STORAGE_KEY_COURSES);
+        const savedTasks = localStorage.getItem(STORAGE_KEY_TASKS);
+        courses = savedCourses ? JSON.parse(savedCourses) : DEFAULT_COURSES;
+        tasks = savedTasks ? JSON.parse(savedTasks) : DEFAULT_TASKS;
+        currentRole = localStorage.getItem(STORAGE_KEY_ROLE) || 'mahasiswa';
+        gasUrl = localStorage.getItem(STORAGE_KEY_GAS_URL) || '';
+      } catch (e) {
+        courses = DEFAULT_COURSES;
+        tasks = DEFAULT_TASKS;
+      }
+
+      document.getElementById('gas-url-input').value = gasUrl;
+      updateDbStatusUI();
+      applyRoleUI();
+      renderAll();
+
+      // Jika URL GAS tersedia, coba sinkronisasi otomatis di latar belakang
+      if (gasUrl) {
+        syncFromGAS(true);
+      }
+
+      // Jalankan jam realtime & countdown setiap 1 detik
+      updateRealtimeClock();
+      setInterval(() => {
+        updateRealtimeClock();
+        updateAllCountdowns();
+      }, 1000);
+
+      // Jalankan efek scroll parallax
+      setupScrollParallax();
+    }
+
+    // =========================================
+    // 4. EFEK SCROLL PARALLAX
+    // =========================================
+    function setupScrollParallax() {
+      const blobs = document.querySelectorAll('.parallax-blob');
+      const hero = document.getElementById('hero-parallax');
+
+      window.addEventListener('scroll', () => {
+        const scrollY = window.scrollY;
+
+        blobs.forEach(blob => {
+          const speed = parseFloat(blob.getAttribute('data-speed')) || 0.15;
+          blob.style.transform = `translate3d(0, ${scrollY * speed}px, 0)`;
+        });
+
+        if (hero && scrollY < 500) {
+          hero.style.transform = `translate3d(0, ${scrollY * 0.08}px, 0)`;
+          hero.style.opacity = Math.max(0.75, 1 - scrollY / 900);
+        }
+      }, { passive: true });
+    }
+
+    // =========================================
+    // 5. JAM REALTIME & COUNTDOWN DEADLINE
+    // =========================================
+    function updateRealtimeClock() {
+      const now = new Date();
+      const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+      document.getElementById('realtime-clock').textContent = now.toLocaleDateString('id-ID', options).replace(' pukul ', ' • ');
+    }
+
+    function getCountdownText(deadlineStr, isCompleted) {
+      if (isCompleted) return { text: 'Selesai', class: 'bg-emerald-100 text-emerald-700' };
+      const now = new Date().getTime();
+      const target = new Date(deadlineStr).getTime();
+      const diff = target - now;
+
+      if (diff <= 0) {
+        return { text: 'Terlewat!', class: 'bg-rose-100 text-rose-700 animate-pulse' };
+      }
+
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+      let label = '';
+      if (days > 0) label += `${days}h `;
+      label += `${String(hours).padStart(2, '0')}j ${String(minutes).padStart(2, '0')}m ${String(seconds).padStart(2, '0')}d`;
+
+      if (days === 0 && hours < 12) {
+        return { text: `⏳ ${label}`, class: 'bg-orange-100 text-orange-700' };
+      }
+      return { text: `⏳ ${label}`, class: 'bg-blue-100 text-blue-700' };
+    }
+
+    function updateAllCountdowns() {
+      tasks.forEach(task => {
+        const el = document.getElementById(`countdown-${task.id}`);
+        if (el) {
+          const info = getCountdownText(task.deadline, task.completed);
+          el.textContent = info.text;
+          el.className = `px-2.5 py-1 rounded-full text-[11px] font-bold tracking-tight ${info.class}`;
+        }
+      });
+    }
+
+    // =========================================
+    // 6. RBAC (ADMIN vs MAHASISWA)
+    // =========================================
+    function applyRoleUI() {
+      const isAdmin = currentRole === 'admin';
+      document.getElementById('role-icon').textContent = isAdmin ? '🛡️' : '🎓';
+      document.getElementById('role-label').textContent = isAdmin ? 'Admin' : 'Mahasiswa';
+      document.getElementById('role-hint').textContent = isAdmin
+        ? 'Anda masuk sebagai Admin (akses penuh CRUD jadwal, tugas & database Apps Script).'
+        : 'Anda masuk sebagai Mahasiswa (akses baca jadwal & checklist status tugas pribadi).';
+
+      document.querySelectorAll('.admin-only').forEach(el => {
+        el.classList.toggle('hidden', !isAdmin);
+      });
+
+      renderAll();
+    }
+
+    function loginAs(role) {
+      currentRole = role;
+      localStorage.setItem(STORAGE_KEY_ROLE, role);
+      applyRoleUI();
+      closeModal('login-modal');
+      showToast(`Berhasil masuk sebagai ${role === 'admin' ? 'Admin' : 'Mahasiswa'}!`, 'success');
+    }
+
+    function handleManualLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById('login-username').value.trim().toLowerCase();
+      const p = document.getElementById('login-password').value.trim();
+
+      if (u === 'admin' && p === 'admin123') {
+        loginAs('admin');
+      } else if (u === 'mahasiswa' && p === 'mhs123') {
+        loginAs('mahasiswa');
+      } else {
+        showToast('Username atau password salah! Gunakan admin/admin123 atau mahasiswa/mhs123.', 'error');
+      }
+    }
+
+    // =========================================
+    // 7. RENDER DATA KE UI
+    // =========================================
+    function renderAll() {
+      renderStats();
+      renderCourses();
+      renderTasks();
+      updateCourseDatalist();
+    }
+
+    function renderStats() {
+      const totalCourses = courses.length;
+      const activeTasks = tasks.filter(t => !t.completed).length;
+      const completedTasks = tasks.filter(t => t.completed).length;
+
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const dueToday = tasks.filter(t => !t.completed && (t.deadline || '').slice(0, 10) === todayStr).length;
+
+      document.getElementById('stat-total-courses').textContent = totalCourses;
+      document.getElementById('stat-active-tasks').textContent = activeTasks;
+      document.getElementById('stat-due-today').textContent = dueToday;
+      document.getElementById('stat-completed-tasks').textContent = completedTasks;
+    }
+
+    function renderCourses() {
+      const container = document.getElementById('course-list');
+      const filterDay = document.getElementById('filter-course-day').value;
+      const isAdmin = currentRole === 'admin';
+
+      const filtered = filterDay === 'Semua'
+        ? courses
+        : courses.filter(c => c.day === filterDay);
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-center py-8 text-slate-400 text-sm">Tidak ada jadwal mata kuliah pada hari ini.</div>`;
+        return;
+      }
+
+      const dayColors = {
+        Senin: 'bg-blue-100 text-blue-700',
+        Selasa: 'bg-purple-100 text-purple-700',
+        Rabu: 'bg-emerald-100 text-emerald-700',
+        Kamis: 'bg-orange-100 text-orange-700',
+        Jumat: 'bg-pink-100 text-pink-700',
+        Sabtu: 'bg-indigo-100 text-indigo-700'
+      };
+
+      container.innerHTML = filtered.map(c => `
+        <div class="rounded-2xl bg-white/80 p-4 border border-white/70 shadow-sm hover:shadow-md transition-all">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 mb-1.5">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${dayColors[c.day] || 'bg-slate-100 text-slate-700'}">${c.day}</span>
+                <span class="text-xs font-semibold text-slate-500">🕒 ${c.time}</span>
+              </div>
+              <h4 class="font-display font-bold text-slate-800 text-sm sm:text-base">${escapeHtml(c.name)}</h4>
+              <p class="text-xs text-slate-500 mt-1">📍 <strong>${escapeHtml(c.room)}</strong> • ${c.sks} SKS</p>
+              <p class="text-xs text-slate-500 mt-0.5">👨‍🏫 ${escapeHtml(c.lecturer)}</p>
+            </div>
+            ${isAdmin ? `
+              <div class="flex flex-col gap-1.5 shrink-0">
+                <button onclick="openCourseModal('${c.id}')" class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100 flex items-center justify-center text-xs shadow-sm" title="Edit Jadwal">✏️</button>
+                <button onclick="deleteCourse('${c.id}')" class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 flex items-center justify-center text-xs shadow-sm" title="Hapus Jadwal">🗑️</button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderTasks() {
+      const container = document.getElementById('task-list');
+      const query = document.getElementById('search-task').value.toLowerCase();
+      const statusFilter = document.getElementById('filter-task-status').value;
+      const isAdmin = currentRole === 'admin';
+
+      const filtered = tasks
+        .filter(t => {
+          const matchText = t.title.toLowerCase().includes(query) || t.course.toLowerCase().includes(query);
+          const matchStatus = statusFilter === 'Semua'
+            || (statusFilter === 'Selesai' && t.completed)
+            || (statusFilter === 'Belum Selesai' && !t.completed);
+          return matchText && matchStatus;
+        })
+        .sort((a, b) => {
+          if (a.completed !== b.completed) return a.completed ? 1 : -1;
+          return new Date(a.deadline) - new Date(b.deadline);
+        });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm">Tidak ada tugas yang cocok dengan pencarian Anda.</div>`;
+        return;
+      }
+
+      const priorityBadge = {
+        Tinggi: 'bg-rose-100 text-rose-700',
+        Sedang: 'bg-amber-100 text-amber-700',
+        Rendah: 'bg-slate-100 text-slate-600'
+      };
+
+      container.innerHTML = filtered.map(t => {
+        const cd = getCountdownText(t.deadline, t.completed);
+        const deadlineFormatted = new Date(t.deadline).toLocaleString('id-ID', {
+          day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+
+        return `
+          <div class="rounded-2xl p-4 border transition-all ${t.completed ? 'bg-slate-50/75 border-slate-200/70 opacity-80' : 'bg-white/85 border-white shadow-sm hover:shadow-md'}">
+            <div class="flex items-start gap-3">
+              <!-- Checklist Selesai (Bisa diakses Admin & Mahasiswa) -->
+              <input type="checkbox" ${t.completed ? 'checked' : ''} onchange="toggleTaskComplete('${t.id}')" class="mt-1 w-5 h-5 rounded-md text-emerald-500 focus:ring-emerald-400 cursor-pointer accent-emerald-500 shrink-0" title="Tandai selesai" />
+
+              <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${priorityBadge[t.priority] || priorityBadge.Sedang}">${t.priority}</span>
+                    <span class="text-xs font-semibold text-indigo-600 truncate">${escapeHtml(t.course)}</span>
+                  </div>
+                  <span id="countdown-${t.id}" class="px-2.5 py-1 rounded-full text-[11px] font-bold tracking-tight ${cd.class}">${cd.text}</span>
+                </div>
+
+                <h4 class="font-display font-bold text-sm sm:text-base ${t.completed ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHtml(t.title)}</h4>
+                ${t.notes ? `<p class="text-xs text-slate-500 mt-1">${escapeHtml(t.notes)}</p>` : ''}
+
+                <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5 pt-2 border-t border-slate-100">
+                  <span class="text-[11px] text-slate-500 font-medium">📅 Deadline: <strong>${deadlineFormatted}</strong></span>
+
+                  ${isAdmin ? `
+                    <div class="flex items-center gap-1.5">
+                      <button onclick="openTaskModal('${t.id}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 text-[11px] font-semibold">Edit</button>
+                      <button onclick="deleteTask('${t.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-[11px] font-semibold">Hapus</button>
+                    </div>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateCourseDatalist() {
+      const dl = document.getElementById('course-datalist');
+      dl.innerHTML = courses.map(c => `<option value="${escapeHtml(c.name)}"></option>`).join('');
+    }
+
+    // =========================================
+    // 8. CRUD JADWAL & TUGAS
+    // =========================================
+    function openCourseModal(id = null) {
+      if (currentRole !== 'admin') return;
+      document.getElementById('course-modal-title').textContent = id ? 'Edit Jadwal Kuliah' : 'Tambah Jadwal Kuliah';
+      if (id) {
+        const c = courses.find(x => x.id === id);
+        if (!c) return;
+        document.getElementById('course-id').value = c.id;
+        document.getElementById('course-name').value = c.name;
+        document.getElementById('course-day').value = c.day;
+        document.getElementById('course-time').value = c.time;
+        document.getElementById('course-room').value = c.room;
+        document.getElementById('course-sks').value = c.sks;
+        document.getElementById('course-lecturer').value = c.lecturer;
+      } else {
+        document.getElementById('course-id').value = '';
+        document.getElementById('course-name').value = '';
+        document.getElementById('course-day').value = 'Senin';
+        document.getElementById('course-time').value = '';
+        document.getElementById('course-room').value = '';
+        document.getElementById('course-sks').value = 3;
+        document.getElementById('course-lecturer').value = '';
+      }
+      openModal('course-modal');
+    }
+
+    function saveCourse(e) {
+      e.preventDefault();
+      if (currentRole !== 'admin') return;
+
+      const id = document.getElementById('course-id').value;
+      const newCourse = {
+        id: id || 'c' + Date.now(),
+        name: document.getElementById('course-name').value.trim(),
+        day: document.getElementById('course-day').value,
+        time: document.getElementById('course-time').value.trim(),
+        room: document.getElementById('course-room').value.trim(),
+        sks: parseInt(document.getElementById('course-sks').value, 10) || 3,
+        lecturer: document.getElementById('course-lecturer').value.trim()
+      };
+
+      if (id) {
+        const idx = courses.findIndex(x => x.id === id);
+        if (idx !== -1) courses[idx] = newCourse;
+        showToast('Jadwal berhasil diperbarui!', 'success');
+      } else {
+        courses.push(newCourse);
+        showToast('Jadwal baru berhasil ditambahkan!', 'success');
+      }
+
+      persistData();
+      closeModal('course-modal');
+      renderAll();
+    }
+
+    function deleteCourse(id) {
+      if (currentRole !== 'admin') return;
+      courses = courses.filter(c => c.id !== id);
+      persistData();
+      renderAll();
+      showToast('Jadwal kuliah telah dihapus.', 'info');
+    }
+
+    function openTaskModal(id = null) {
+      if (currentRole !== 'admin') return;
+      document.getElementById('task-modal-title').textContent = id ? 'Edit Tugas' : 'Tambah Tugas Baru';
+      if (id) {
+        const t = tasks.find(x => x.id === id);
+        if (!t) return;
+        document.getElementById('task-id').value = t.id;
+        document.getElementById('task-title').value = t.title;
+        document.getElementById('task-course').value = t.course;
+        document.getElementById('task-deadline').value = t.deadline;
+        document.getElementById('task-priority').value = t.priority;
+        document.getElementById('task-notes').value = t.notes || '';
+      } else {
+        document.getElementById('task-id').value = '';
+        document.getElementById('task-title').value = '';
+        document.getElementById('task-course').value = '';
+        document.getElementById('task-deadline').value = getRelativeDateTime(2, 23, 59);
+        document.getElementById('task-priority').value = 'Sedang';
+        document.getElementById('task-notes').value = '';
+      }
+      openModal('task-modal');
+    }
+
+    function saveTask(e) {
+      e.preventDefault();
+      if (currentRole !== 'admin') return;
+
+      const id = document.getElementById('task-id').value;
+      const existing = id ? tasks.find(x => x.id === id) : null;
+
+      const newTask = {
+        id: id || 't' + Date.now(),
+        title: document.getElementById('task-title').value.trim(),
+        course: document.getElementById('task-course').value.trim(),
+        deadline: document.getElementById('task-deadline').value,
+        priority: document.getElementById('task-priority').value,
+        notes: document.getElementById('task-notes').value.trim(),
+        completed: existing ? existing.completed : false
+      };
+
+      if (id) {
+        const idx = tasks.findIndex(x => x.id === id);
+        if (idx !== -1) tasks[idx] = newTask;
+        showToast('Tugas berhasil diperbarui!', 'success');
+      } else {
+        tasks.push(newTask);
+        showToast('Tugas baru berhasil ditambahkan!', 'success');
+      }
+
+      persistData();
+      closeModal('task-modal');
+      renderAll();
+    }
+
+    function deleteTask(id) {
+      if (currentRole !== 'admin') return;
+      tasks = tasks.filter(t => t.id !== id);
+      persistData();
+      renderAll();
+      showToast('Tugas telah dihapus.', 'info');
+    }
+
+    function toggleTaskComplete(id) {
+      const t = tasks.find(x => x.id === id);
+      if (!t) return;
+      t.completed = !t.completed;
+      persistData();
+      renderAll();
+      showToast(t.completed ? 'Tugas ditandai Selesai! 🎉' : 'Tugas dikembalikan ke Belum Selesai.', 'success');
+    }
+
+    // =========================================
+    // 9. PENYIMPANAN LOCALSTORAGE & SINKRONISASI GAS
+    // =========================================
+    function persistData() {
+      localStorage.setItem(STORAGE_KEY_COURSES, JSON.stringify(courses));
+      localStorage.setItem(STORAGE_KEY_TASKS, JSON.stringify(tasks));
+      if (gasUrl) {
+        pushAllToGAS(true);
+      }
+    }
+
+    function updateDbStatusUI() {
+      const dot = document.getElementById('db-status-dot');
+      const text = document.getElementById('db-status-text');
+      if (gasUrl) {
+        dot.className = 'inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-sm';
+        text.textContent = 'Terhubung Google Sheets (GAS)';
+      } else {
+        dot.className = 'inline-block w-2.5 h-2.5 rounded-full bg-amber-400 shadow-sm';
+        text.textContent = 'Mode Demo (LocalStorage)';
+      }
+    }
+
+    function openGasModal() {
+      if (currentRole !== 'admin') return;
+      openModal('gas-modal');
+    }
+
+    function saveGasUrl() {
+      const val = document.getElementById('gas-url-input').value.trim();
+      gasUrl = val;
+      localStorage.setItem(STORAGE_KEY_GAS_URL, gasUrl);
+      updateDbStatusUI();
+      showToast(gasUrl ? 'URL Apps Script disimpan!' : 'Kembali ke mode LocalStorage.', 'success');
+      if (gasUrl) syncFromGAS();
+    }
+
+    function clearGasUrl() {
+      gasUrl = '';
+      document.getElementById('gas-url-input').value = '';
+      localStorage.removeItem(STORAGE_KEY_GAS_URL);
+      updateDbStatusUI();
+      showToast('Koneksi GAS diputuskan. Menggunakan LocalStorage.', 'info');
+    }
+
+    async function syncFromGAS(silent = false) {
+      if (!gasUrl) {
+        if (!silent) showToast('Masukkan Web App URL terlebih dahulu.', 'error');
+        return;
+      }
+      try {
+        const res = await fetch(gasUrl);
+        const data = await res.json();
+        if (data.status === 'success') {
+          if (Array.isArray(data.courses) && data.courses.length > 0) courses = data.courses;
+          if (Array.isArray(data.tasks) && data.tasks.length > 0) tasks = data.tasks;
+          localStorage.setItem(STORAGE_KEY_COURSES, JSON.stringify(courses));
+          localStorage.setItem(STORAGE_KEY_TASKS, JSON.stringify(tasks));
+          renderAll();
+          if (!silent) showToast('Data berhasil disinkronkan dari Google Sheets!', 'success');
+        }
+      } catch (err) {
+        if (!silent) showToast('Gagal terhubung ke Apps Script. Pastikan akses diatur "Anyone".', 'error');
+      }
+    }
+
+    async function pushAllToGAS(silent = false) {
+      if (!gasUrl) return;
+      try {
+        await fetch(gasUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ courses, tasks })
+        });
+        if (!silent) showToast('Permintaan kirim data ke Google Sheets berhasil dikirim!', 'success');
+      } catch (err) {
+        if (!silent) showToast('Gagal mengirim data ke Google Sheets.', 'error');
+      }
+    }
+
+    function copyGasCode() {
+      const textarea = document.createElement('textarea');
+      textarea.value = GAS_CODE_TEMPLATE;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      showToast('Kode Code.gs berhasil disalin ke clipboard!', 'success');
+    }
+
+    // =========================================
+    // 10. EXPORT DATA KE CSV & EXCEL (.XLSX)
+    // =========================================
+    function exportToCSV() {
+      const rows = [
+        ['=== JADWAL MATA KULIAH ==='],
+        ['Hari', 'Jam', 'Mata Kuliah', 'Ruang Kelas', 'SKS', 'Dosen']
+      ];
+      courses.forEach(c => rows.push([c.day, c.time, c.name, c.room, c.sks, c.lecturer]));
+      rows.push([]);
+      rows.push(['=== DAFTAR TUGAS & DEADLINE ===']);
+      rows.push(['Judul Tugas', 'Mata Kuliah', 'Deadline', 'Prioritas', 'Status', 'Catatan']);
+      tasks.forEach(t => rows.push([t.title, t.course, t.deadline.replace('T', ' '), t.priority, t.completed ? 'Selesai' : 'Belum Selesai', t.notes || '']));
+
+      const csvContent = rows.map(r => r.map(val => `"${String(val).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Smart_Academic_Planner_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('File CSV berhasil diunduh!', 'success');
+    }
+
+    function exportToExcel() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Library Excel belum termuat, coba Export CSV.', 'error');
+        return;
+      }
+      const wb = XLSX.utils.book_new();
+
+      const courseData = courses.map(c => ({
+        'Hari': c.day,
+        'Jam Kuliah': c.time,
+        'Mata Kuliah': c.name,
+        'Ruang Kelas': c.room,
+        'SKS': c.sks,
+        'Dosen Pengampu': c.lecturer
+      }));
+      const wsCourses = XLSX.utils.json_to_sheet(courseData);
+      XLSX.utils.book_append_sheet(wb, wsCourses, 'Jadwal Kuliah');
+
+      const taskData = tasks.map(t => ({
+        'Judul Tugas': t.title,
+        'Mata Kuliah': t.course,
+        'Deadline': t.deadline.replace('T', ' '),
+        'Prioritas': t.priority,
+        'Status': t.completed ? 'Selesai' : 'Belum Selesai',
+        'Catatan': t.notes || ''
+      }));
+      const wsTasks = XLSX.utils.json_to_sheet(taskData);
+      XLSX.utils.book_append_sheet(wb, wsTasks, 'Daftar Tugas');
+
+      XLSX.writeFile(wb, `Smart_Academic_Planner_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      showToast('File Excel (.xlsx) berhasil diunduh!', 'success');
+    }
+
+    // =========================================
+    // 11. HELPER MODAL, TOAST, & ESCAPE HTML
+    // =========================================
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function openLoginModal() {
+      openModal('login-modal');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-500 text-white',
+        error: 'bg-rose-500 text-white',
+        info: 'bg-blue-600 text-white'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto rounded-2xl px-4 py-3 text-sm font-semibold shadow-lg flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${type === 'success' ? '✅' : type === 'error' ? '⚠️' : 'ℹ️'}</span><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(20px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Mulai aplikasi saat halaman selesai dimuat
+    window.onload = initApp;
+  </script>
+</body>
+</html>
